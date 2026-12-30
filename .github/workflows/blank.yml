@@ -35,7 +35,7 @@ jobs:
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
-        if-no-files-found: warn
         with:
           name: built-dylib
           path: "**/*.dylib"
+          if-no-files-found: warn
