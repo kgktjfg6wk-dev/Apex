@@ -1,36 +1,41 @@
-# This is a basic workflow to help you get started with Actions
+name: Build Dylib
 
-name: CI
-
-# Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the "main" branch
   push:
     branches: [ "main" ]
-  pull_request:
-    branches: [ "main" ]
-
-  # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
 
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
 
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      # Runs a single command using the runners shell
-      - name: Run a one-line script
-        run: echo Hello, world!
-
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
+      - name: Unzip and inspect project
         run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+          ZIP_FILE=$(ls *.zip | head -n 1)
+          unzip -o "$ZIP_FILE" -d ./project
+          echo "=== الملفات داخل الـ zip ==="
+          ls -la ./project
+
+      - name: Build project
+        run: |
+          cd project
+          if [ -f "Makefile" ]; then
+            echo "Found Makefile - running make..."
+            make
+          elif ls *.xcodeproj 1> /dev/null 2>&1; then
+            echo "Found Xcode project..."
+            xcodebuild -configuration Release build
+          else
+            echo "لم يتم العثور على Makefile أو Xcode project — تفقد قائمة الملفات أعلاه"
+          fi
+
+      - name: Upload dylib
+        uses: actions/upload-artifact@v4
+        if-no-files-found: warn
+        with:
+          name: built-dylib
+          path: "**/*.dylib"
